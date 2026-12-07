@@ -1,54 +1,156 @@
-import { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useAuth } from './AuthContext';
 
-// 1. Create the Context
-const CookListContext = createContext();
+const RecipesContext = createContext();
 
-// 2. Create a custom hook for consuming the Context
-export function useCookList() {
-  const context = useContext(CookListContext);
-  if (!context) {
-    throw new Error('useCookList must be used within cookListProvider');
-  }
-  return context;
-};
-
-// 3. Create the Provider component
-export function CookListProvider({ children }) {
-  // Initialize state from localStorage 
-  const [cookList, setCookList] = useState(() => {
-    const saved = localStorage.getItem('cookList');
-    return saved ? JSON.parse(saved) : [];
+export function RecipesProvider({ children }) {
+  const { user } = useAuth();
+//User specific favorited recipes
+  const [faveRecipesByUser, setFaveRecipesByUser] = useState(() => {
+    const stored = localStorage.getItem('faveRecipesByUser');
+    return stored ? JSON.parse(stored) : {};
   });
 
-   
-  useEffect(() => { 
-    localStorage.setItem('cookList', JSON.stringify(cookList)); 
-  }, [cookList]);
+  // 3. Check if there is a user and get only the user's recipies
+    useEffect(() => {
+    localStorage.setItem(
+      'faveRecipesByUser',
+      JSON.stringify(faveRecipesByUser)
+    );
+  }, [faveRecipesByUser]);
 
-  const addToCookList = (recipe) => {
-    if (!cookList.some(r => r.id === recipe.id)) {
-      setCookList(prev => [...prev, recipe]);
+  const getUserFaveRecipes = () => {
+  if (!user) return [];
+  return faveRecipesByUser[user.username] || [];
+};
+
+  const faveRecipe = (recipe) =>{
+  if (!user) return;
+
+  const username = user.username;
+
+  setFaveRecipesByUser(prev => {
+    const userRecipes = prev[username] || [];
+
+    // Check for duplicates in this user's list.
+    if (userRecipes.some(a => a.url === recipe.url)) {
+      return prev;
     }
-  };
 
-  const removeFromCookList = (recipeId) => {
-    setCookList(prev => prev.filter(recipe => recipe.id !== recipeId));
-  };
+    // Preserve other users' entries and update this user's list.
+    return {
+      ...prev,
+      [username]: [...userRecipes, recipe]
+    };
+  });
+};
+  
 
-  const isInCookList = (recipeId) => {
-    return cookList.some(recipe => recipe.id === recipeId);
-  };
+ const removeFave = (url) => {
+  if (!user) return;
 
-  const value = {
-    cookList,
-    addToCookList,
-    removeFromCookList,
-    isInCookList
-  };
+  const username = user.username;
+
+  setFaveRecipesByUser(prev => ({
+    ...prev,
+    [username]: (prev[username] || []).filter(
+      recipe => recipe.url !== url
+    )
+  }));
+};
+
+
+  const isRecipeFave = (id) => {
+  return getUserFaveRecipes().some(r => r.id === id);
+};
+
+
+// User specific cooklist functions
+const [savedRecipesByUser, setSavedRecipesByUser] = useState(() => {
+    const stored = localStorage.getItem('savedRecipesByUser');
+    return stored ? JSON.parse(stored) : {};
+  });
+
+  // 3. Check if there is a user and get only the user's recipies
+    useEffect(() => {
+    localStorage.setItem(
+      'savedRecipesByUser',
+      JSON.stringify(savedRecipesByUser)
+    );
+  }, [savedRecipesByUser]);
+
+  const getUserSavedRecipes = () => {
+  if (!user) return [];
+  return savedRecipesByUser[user.username] || [];
+};
+
+  const saveRecipe = (recipe) =>{
+  if (!user) return;
+
+  const username = user.username;
+
+  setSavedRecipesByUser(prev => {
+    const userRecipes = prev[username] || [];
+
+    // Check for duplicates in this user's list.
+    if (userRecipes.some(a => a.url === recipe.url)) {
+      return prev;
+    }
+
+    // Preserve other users' entries and update this user's list.
+    return {
+      ...prev,
+      [username]: [...userRecipes, recipe]
+    };
+  });
+};
+  
+
+ const removeSaved = (url) => {
+  if (!user) return;
+
+  const username = user.username;
+
+  setSavedRecipesByUser(prev => ({
+    ...prev,
+    [username]: (prev[username] || []).filter(
+      recipe => recipe.url !== url
+    )
+  }));
+};
+
+
+  const isRecipeSaved = (id) => {
+  return getUserSavedRecipes().some(r => r.id === id);
+};
+  
+
+
 
   return (
-    <CookListContext.Provider value={value}>
+    <RecipesContext.Provider 
+      value={{ 
+        // User specific favorited recipes
+        getUserFaveRecipes, 
+        faveRecipe, 
+        removeFave, 
+        isRecipeFave,
+        // User specific cooklist recipes
+        getUserSavedRecipes, 
+        saveRecipe, 
+        removeSaved, 
+        isRecipeSaved
+      }}
+    >
       {children}
-    </CookListContext.Provider>
+    </RecipesContext.Provider>
   );
+};
+
+export const useRecipes = () => {
+  const context = useContext(RecipesContext);
+  if (!context) {
+    throw new Error('useRecipes must be used within RecipesProvider');
+  }
+  return context;
 };
