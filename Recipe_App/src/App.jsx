@@ -2,12 +2,17 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Home from './pages/Home';
+import NotFoundPage from './pages/NotFound';
 import CookList from './pages/CookList';
 import Favorites from './pages/Favorites';
 import { searchRecipes } from './services/recipeService';
 import './App.css';
-import { CookListProvider } from './contexts/RecipeContext';
+import { RecipesProvider } from './contexts/RecipeContext';
+import { AuthProvider } from './contexts/AuthContext';
 import RecipePage from './pages/Recipes';
+import ProtectedRoute from './components/ProtectedRoute';
+import Login from './components/Login';
+
 
 function App() {
   // Create search state
@@ -18,19 +23,32 @@ function App() {
     setSearchResults(results); 
   }; 
   return (
-    <CookListProvider>
-      <Router>
-        <div className="app">
-          <Header/>
-          <Routes>
-            <Route path="/" element={<Home/>} />
-            <Route path="/recipes" element={<RecipePage onSearch= {handleSearch} searchResults={searchResults}/>} />
-            <Route path="/favorites" element={<Favorites />} />
-            <Route path="/cooklist" element={<CookList />} />
-          </Routes>
-        </div>
-      </Router>
-    </CookListProvider>
+    <AuthProvider>
+      <RecipesProvider>
+        <Router>
+          <div className="app">
+            <Header/>
+            <Routes>
+              <Route path ="*" element = {<NotFoundPage />} />
+              <Route path="/" element={<Home/>} />
+              <Route path="/recipes" element={
+                <ProtectedRoute>
+                <RecipePage onSearch= {handleSearch} searchResults={searchResults}/>
+                </ProtectedRoute>} />
+              <Route path="/favorites" element={
+                <ProtectedRoute>
+                  <Favorites />
+                </ProtectedRoute>} />
+              <Route path="/cooklist" element={
+                <ProtectedRoute>
+                  <CookList />
+                </ProtectedRoute>} />
+              <Route path="/login" element = {<Login />} />
+            </Routes>
+          </div>
+        </Router>
+      </RecipesProvider>
+    </AuthProvider>
   );
 };
 
