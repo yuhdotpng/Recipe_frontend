@@ -1,40 +1,28 @@
 import { useState, useEffect } from 'react';
-import { useCookList } from '../contexts/RecipeContext';
+import { useRecipes } from '../contexts/RecipeContext';
 import './RecipeCard.css';
 
 function RecipeCard({ recipe }) {
 
-  const [isFavorite, setIsFavorite] = useState(false);
+  const {faveRecipe, removeFave, isRecipeFave} = useRecipes();
+  const fave = isRecipeFave(recipe.id);
 
-  useEffect(() => {
-    const favorites = JSON.parse(localStorage.getItem('favoriteRecipe')) || [];
-    const isRecipeFavorite = favorites.some(fav => fav.id === recipe.id);
-    setIsFavorite(isRecipeFavorite);
-  }, [recipe.id]);
-
-
-  const toggleFavorite = () => {
-    const favorites = JSON.parse(localStorage.getItem('favoriteRecipe')) || [];
-    
-    if (isFavorite) {
-      const updatedFavorites = favorites.filter(fav => fav.id !== recipe.id);
-      localStorage.setItem('favoriteRecipe', JSON.stringify(updatedFavorites));
-      setIsFavorite(false);
+  const toggleFavorite= () => {
+    if (fave) {
+      removeFave(recipe.name);
     } else {
-      favorites.push(recipe);
-      localStorage.setItem('favoriteRecipe', JSON.stringify(favorites));
-      setIsFavorite(true);
+      faveRecipe(recipe);
     }
   };
 
-  const {addToCookList, removeFromCookList, isInCookList} = useCookList();
-  const inCookList = isInCookList(recipe.id);
+  const {saveRecipe, removeSaved, isRecipeSaved} = useRecipes();
+  const inCookList = isRecipeSaved(recipe.id);
 
   const handleCookListClick= () => {
     if (inCookList) {
-      removeFromCookList(recipe.id);
+      removeSaved(recipe.name);
     } else {
-      addToCookList(recipe);
+      saveRecipe(recipe);
     }
   };
 
@@ -48,13 +36,11 @@ function RecipeCard({ recipe }) {
       </div>
       <div className="recipe-info">
         <h3 className="recipe-title">
-          <a href={`https://api.spoonacular.com/recipes/${recipe.id}/information`.sourceUrl}>
             {recipe.title}
-          </a>
         </h3>
-        <button className={`favorite-button ${isFavorite ? 'favorited' : ''}`}
+        <button className={`favorite-button ${fave ? 'favorited' : ''}`}
           onClick={toggleFavorite}>
-            {isFavorite ? '♥ Remove from Favorites' : '♡ Add to Favorites'}
+            {fave ? '♥ Remove from Favorites' : '♡ Add to Favorites'}
           </button>
         <button className={`cooklist-button ${inCookList ? 'cooklisted' : ''}`}
           onClick={handleCookListClick}>
