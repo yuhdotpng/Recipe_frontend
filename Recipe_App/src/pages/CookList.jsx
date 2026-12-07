@@ -1,13 +1,9 @@
-import { useState, useEffect } from 'react';
 import RecipeGrid from '../components/RecipeGrid';
+import { useRecipes } from '../contexts/RecipeContext';
 
 function CookList() {
-  const [cookList, setCookList] = useState([]);
-
-  useEffect(() => {
-    const cookListed = JSON.parse(localStorage.getItem('cookList')) || [];
-    setCookList(cookListed);
-  }, []);
+  const {getUserSavedRecipes} = useRecipes();
+  const cookList = getUserSavedRecipes();
 
   return (
     <main className="main-content">
