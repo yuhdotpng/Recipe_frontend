@@ -38,3 +38,4 @@ https://github.com/user-attachments/assets/6f63f528-f28a-4c06-83d8-c35c6828ed3c
 ## Issues and Improvements
 1. Trying to figure out how to get the names of each recipe to link to the page but it's in a different API address and I'm not sure how to pass that onto each recipe.
 2. Add more comprehensive tests
+3. Can only save one recipe to Favorites or Cook List
